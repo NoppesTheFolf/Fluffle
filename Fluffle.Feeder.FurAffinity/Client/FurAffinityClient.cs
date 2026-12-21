@@ -92,9 +92,17 @@ internal partial class FurAffinityClient
                 Height = widthAndHeight[1]
             };
         }
-        
+
         // Extract the submission its download URL and time
         var buttonsNode = document.DocumentNode.SelectSingleNode("//div[contains(@class, 'submission-controls-upper')]")!;
+
+        // Hacky way to ignore submissions with embedded YouTube videos
+        var openButton = buttonsNode.SelectSingleNode("./a[text()='Open']");
+        if (openButton != null && openButton.Attributes["href"].Value.StartsWith("https://www.youtube.com"))
+        {
+            return null;
+        }
+
         var downloadButton = buttonsNode.SelectSingleNode("./a[text()='Download']")!;
         var downloadUrl = "https:" + downloadButton.Attributes["href"].Value;
         var fileLocation = new Uri(downloadUrl);
