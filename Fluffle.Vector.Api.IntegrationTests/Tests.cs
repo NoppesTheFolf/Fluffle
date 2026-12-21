@@ -38,14 +38,14 @@ public class Tests
         await _serviceProvider.DisposeAsync();
     }
 
-    [Test, Order(1)]
+    [Test]
     public async Task Test01_GetItem_NonExistentItem()
     {
         var item = await _vectorApiClient.GetItemAsync("nonExistentId");
         item.ShouldBeNull();
     }
 
-    [Test, Order(2)]
+    [Test, DependsOnTest(nameof(Test01_GetItem_NonExistentItem))]
     public async Task Test02_GetItemCollections_NonExistentItem()
     {
         var act = _vectorApiClient.GetItemCollectionsAsync("nonExistentId");
@@ -55,7 +55,7 @@ public class Tests
         e.Message.ShouldBe("No item with ID 'nonExistentId' could be found.");
     }
 
-    [Test, Order(3)]
+    [Test, DependsOnTest(nameof(Test02_GetItemCollections_NonExistentItem))]
     public async Task Test03_PutItem_NewItem()
     {
         await _vectorApiClient.PutItemAsync("testItemId", new PutItemModel
@@ -100,7 +100,7 @@ public class Tests
         });
     }
 
-    [Test, Order(4)]
+    [Test, DependsOnTest(nameof(Test03_PutItem_NewItem))]
     public async Task Test04_GetItemAndGetItems_ItemExists()
     {
         var item = await _vectorApiClient.GetItemAsync("testItemId");
@@ -159,14 +159,14 @@ public class Tests
         items.ShouldBeEmpty();
     }
 
-    [Test, Order(5)]
+    [Test, DependsOnTest(nameof(Test04_GetItemAndGetItems_ItemExists))]
     public async Task Test05_GetItemCollections_ItemExistsNoCollections()
     {
         var collections = await _vectorApiClient.GetItemCollectionsAsync("testItemId");
         collections.ShouldBeEmpty();
     }
 
-    [Test, Order(6)]
+    [Test, DependsOnTest(nameof(Test05_GetItemCollections_ItemExistsNoCollections))]
     public async Task Test06_PutItemVectors_NonExistentItem()
     {
         var act = _vectorApiClient.PutItemVectorsAsync("nonExistentId", "integrationTest",
@@ -184,7 +184,7 @@ public class Tests
         e.Message.ShouldBe("No item with ID 'nonExistentId' could be found.");
     }
 
-    [Test, Order(7)]
+    [Test, DependsOnTest(nameof(Test06_PutItemVectors_NonExistentItem))]
     public async Task Test07_PutItemVectors_NonExistentCollection()
     {
         var act = _vectorApiClient.PutItemVectorsAsync("testItemId", "nonExistentCollection",
@@ -202,7 +202,7 @@ public class Tests
         e.Message.ShouldBe("No collection with ID 'nonExistentCollection' could be found.");
     }
 
-    [Test, Order(8)]
+    [Test, DependsOnTest(nameof(Test07_PutItemVectors_NonExistentCollection))]
     public async Task Test08_PutItemVectors_InvalidVectorLength()
     {
         var act = _vectorApiClient.PutItemVectorsAsync("testItemId", "integrationTest",
@@ -225,7 +225,7 @@ public class Tests
         e.Message.ShouldBe("Query length of at least one vector does not equal expected vector length of collection (2).");
     }
 
-    [Test, Order(9)]
+    [Test, DependsOnTest(nameof(Test08_PutItemVectors_InvalidVectorLength))]
     public async Task Test09_PutItemVectors_NewItemVector()
     {
         await _vectorApiClient.PutItemVectorsAsync("testItemId", "integrationTest", new List<PutItemVectorModel>
@@ -247,7 +247,7 @@ public class Tests
         });
     }
 
-    [Test, Order(10)]
+    [Test, DependsOnTest(nameof(Test09_PutItemVectors_NewItemVector))]
     public async Task Test10_GetItemCollections_ItemExistsSingleCollection()
     {
         var collections = await _vectorApiClient.GetItemCollectionsAsync("testItemId");
@@ -256,7 +256,7 @@ public class Tests
         collections.ShouldContain("integrationTest");
     }
 
-    [Test, Order(11)]
+    [Test, DependsOnTest(nameof(Test10_GetItemCollections_ItemExistsSingleCollection))]
     public async Task Test11_SearchVectorsAsync_NonExistentCollection()
     {
         var act = _vectorApiClient.SearchCollectionAsync("nonExistentCollection", new VectorSearchParametersModel
@@ -270,7 +270,7 @@ public class Tests
         e.Message.ShouldBe("No collection with ID 'nonExistentCollection' could be found.");
     }
 
-    [Test, Order(12)]
+    [Test, DependsOnTest(nameof(Test11_SearchVectorsAsync_NonExistentCollection))]
     public async Task Test12_SearchVectorsAsync_InvalidVectorLength()
     {
         var act = _vectorApiClient.SearchCollectionAsync("integrationTest", new VectorSearchParametersModel
@@ -284,7 +284,7 @@ public class Tests
         e.Message.ShouldBe("Query length of vector does not equal expected vector length of collection (2).");
     }
 
-    [Test, Order(13)]
+    [Test, DependsOnTest(nameof(Test12_SearchVectorsAsync_InvalidVectorLength))]
     public async Task Test13_SearchVectorsAsync_CreatedItemReturned()
     {
         var results = await _vectorApiClient.SearchCollectionAsync("integrationTest", new VectorSearchParametersModel
@@ -300,7 +300,7 @@ public class Tests
         propertiesSerialized.ShouldBe("""{"ValueString":"string","ValueInt":123}""");
     }
 
-    [Test, Order(14)]
+    [Test, DependsOnTest(nameof(Test13_SearchVectorsAsync_CreatedItemReturned))]
     public async Task Test14_PutItemVectorsAndSearchVectors_ExistingItemVector()
     {
         await _vectorApiClient.PutItemVectorsAsync("testItemId", "integrationTest", new List<PutItemVectorModel>
@@ -330,7 +330,7 @@ public class Tests
         propertiesSerialized.ShouldBe("{}");
     }
 
-    [Test, Order(15)]
+    [Test, DependsOnTest(nameof(Test14_PutItemVectorsAndSearchVectors_ExistingItemVector))]
     public async Task Test15_DeleteItem_NonExistentItem()
     {
         var act = _vectorApiClient.DeleteItemAsync("nonExistentId");
@@ -340,7 +340,7 @@ public class Tests
         e.Message.ShouldBe("No item with ID 'nonExistentId' could be found.");
     }
 
-    [Test, Order(16)]
+    [Test, DependsOnTest(nameof(Test15_DeleteItem_NonExistentItem))]
     public async Task Test16_DeleteItem_ItemExists()
     {
         var existingItem = await _vectorApiClient.GetItemAsync("testItemId");

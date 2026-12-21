@@ -35,26 +35,26 @@ public class Tests
         await _serviceProvider.DisposeAsync();
     }
 
-    [Test, Order(1)]
+    [Test]
     public async Task Test01_DequeueItemAction_NoItemActions()
     {
         var itemAction = await _ingestionApiClient.DequeueItemActionAsync();
         itemAction.ShouldBeNull();
     }
 
-    [Test, Order(2)]
+    [Test, DependsOnTest(nameof(Test01_DequeueItemAction_NoItemActions))]
     public async Task Test02_AcknowledgeItemAction_NonExistentItemAction()
     {
         await _ingestionApiClient.AcknowledgeItemActionAsync("nonExistentId");
     }
 
-    [Test, Order(3)]
+    [Test, DependsOnTest(nameof(Test02_AcknowledgeItemAction_NonExistentItemAction))]
     public async Task Test03_PutItemActions_Empty()
     {
         await _ingestionApiClient.PutItemActionsAsync([]);
     }
 
-    [Test, Order(4)]
+    [Test, DependsOnTest(nameof(Test03_PutItemActions_Empty))]
     public async Task Test04_PutAndDequeueItemActions_2IndexAnd1DeleteItemActions()
     {
         await _ingestionApiClient.PutItemActionsAsync(new List<PutItemActionModel>
@@ -112,7 +112,7 @@ public class Tests
         itemAction4.ShouldBeNull();
     }
 
-    [Test, Order(5)]
+    [Test, DependsOnTest(nameof(Test04_PutAndDequeueItemActions_2IndexAnd1DeleteItemActions))]
     public async Task Test05_PutAndDequeueItemActions_PutSameItemAction2Times()
     {
         var putItemAction = new PutDeleteItemActionModel
@@ -126,7 +126,7 @@ public class Tests
         dequeuedItemAction.ShouldBeNull();
     }
 
-    [Test, Order(6)]
+    [Test, DependsOnTest(nameof(Test05_PutAndDequeueItemActions_PutSameItemAction2Times))]
     public async Task Test06_PutAndAcknowledgeAndDequeueItemAction_SingleItemAction()
     {
         var putItemAction = new PutDeleteItemActionModel

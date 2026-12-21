@@ -65,7 +65,7 @@ internal partial class FurAffinityClient
             : Enum.Parse<FaSubmissionRating>(ratingUnparsed, true);
 
         // Extract the submission its size
-        var contentStatsNode = document.DocumentNode.SelectSingleNode("//div[contains(@class, 'submission-content-stats')]");
+        var contentStatsNode = document.DocumentNode.SelectSingleNode("//div[contains(@class, 'submission-content-stats')]")!;
         var contentStatsNodeChildren = contentStatsNode.ChildNodes
                 .Where(x => x.NodeType == HtmlNodeType.Element)
                 .ToArray();
@@ -98,20 +98,20 @@ internal partial class FurAffinityClient
 
         // Hacky way to ignore submissions with embedded YouTube videos
         var openButton = buttonsNode.SelectSingleNode("./a[text()='Open']");
-        if (openButton != null && openButton.Attributes["href"].Value.StartsWith("https://www.youtube.com"))
+        if (openButton?.Attributes["href"]?.Value?.StartsWith("https://www.youtube.com") == true)
         {
             return null;
         }
 
         var downloadButton = buttonsNode.SelectSingleNode("./a[text()='Download']")!;
-        var downloadUrl = "https:" + downloadButton.Attributes["href"].Value;
+        var downloadUrl = "https:" + downloadButton.Attributes["href"]!.Value;
         var fileLocation = new Uri(downloadUrl);
 
         var thumbnailUnixTime = long.Parse(string.Concat(Path.GetFileName(Path.GetDirectoryName(downloadUrl))!.TakeWhile(char.IsDigit)));
         var thumbnailWhen = DateTimeOffset.FromUnixTimeSeconds(thumbnailUnixTime).ToUniversalTime();
 
         // Extract the owner
-        var descriptionArtistNode = document.DocumentNode.SelectSingleNode("//div[contains(@class, 'submission-description-artist')]");
+        var descriptionArtistNode = document.DocumentNode.SelectSingleNode("//div[contains(@class, 'submission-description-artist')]")!;
         var descriptionArtistDesktopNode = descriptionArtistNode.ChildNodes
             .Where(x => x.NodeType == HtmlNodeType.Element)
             .Skip(1)
@@ -120,12 +120,12 @@ internal partial class FurAffinityClient
         var ownerNode = descriptionArtistDesktopNode.SelectSingleNode(".//a[contains(@href, '/user/')]")!;
         var owner = new FaOwner
         {
-            Id = OwnerIdRegex().Match(ownerNode.Attributes["href"].Value).Groups[1].Value,
+            Id = OwnerIdRegex().Match(ownerNode.Attributes["href"]!.Value!).Groups[1].Value,
             Name = ownerNode.InnerText.Trim()
         };
         
         var whenNode = descriptionArtistDesktopNode.SelectSingleNode(".//span[contains(@class, 'popup_date')]")!;
-        var whenUnparsed = whenNode.Attributes["title"].Value;
+        var whenUnparsed = whenNode.Attributes["title"]!.Value!;
         var when = DateTimeOffset.Parse(whenUnparsed, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
 
         var submission = new FaSubmission
@@ -156,15 +156,16 @@ internal partial class FurAffinityClient
         var document = await GetAsync("/");
         ValidateLogin(document);
 
-        var node = document.GetElementbyId("gallery-frontpage-submissions");
+        var node = document.GetElementbyId("gallery-frontpage-submissions")!;
         var recentSubmissions = node.ChildNodes
             .Where(x => x.Name == "figure")
             .Select(x =>
             {
-                if (!x.Id.StartsWith("sid-"))
+                var xId = x.Id!;
+                if (!xId.StartsWith("sid-"))
                     throw new InvalidOperationException("Recent submission starts with unexpected identifier.");
 
-                var id = int.Parse(x.Id["sid-".Length..]);
+                var id = int.Parse(xId["sid-".Length..]);
                 return new FaGallerySubmission
                 {
                     Id = id
