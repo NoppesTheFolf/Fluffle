@@ -96,9 +96,9 @@ internal partial class FurAffinityClient
         // Extract the submission its download URL and time
         var buttonsNode = document.DocumentNode.SelectSingleNode("//div[contains(@class, 'submission-controls-upper')]")!;
 
-        // Hacky way to ignore submissions with embedded YouTube videos
+        // Hacky way to ignore submissions with embedded videos (YouTube, for example)
         var openButton = buttonsNode.SelectSingleNode("./a[text()='Open']");
-        if (openButton?.Attributes["href"]?.Value?.StartsWith("https://www.youtube.com") == true)
+        if (openButton != null)
         {
             return null;
         }
