@@ -12,26 +12,7 @@ public class ItemContentClient : IItemContentClient
         _httpClientFactory = httpClientFactory;
         _logger = logger;
     }
-
-    public async Task<Stream> DownloadAsync(string url)
-    {
-        using var httpClient = CreateClient();
-
-        Stream? stream = null;
-        try
-        {
-            stream = await httpClient.GetStreamAsync(url);
-            return stream;
-        }
-        catch
-        {
-            if (stream != null)
-                await stream.DisposeAsync();
-
-            throw;
-        }
-    }
-
+    
     public async Task<(ImageModel, Stream)> DownloadAsync(ICollection<ImageModel> images)
     {
         var rankedImages = RankImages(images);
@@ -39,18 +20,27 @@ public class ItemContentClient : IItemContentClient
         using var httpClient = CreateClient();
         foreach (var image in rankedImages)
         {
-            Stream? stream = null;
+            var stream = new MemoryStream();
             try
             {
                 _logger.LogInformation("Downloading image from URL {Url}...", image.Url);
-                stream = await httpClient.GetStreamAsync(image.Url);
+                
+                using var request = CreateRequest(image.Url);
+                using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+                response.EnsureSuccessStatusCode();
+
+                await using (var contentStream = await response.Content.ReadAsStreamAsync())
+                {
+                    await contentStream.CopyToAsync(stream);
+                }
+                stream.Position = 0;
+                
                 return (image, stream);
             }
             catch (Exception e)
             {
-                if (stream != null)
-                    await stream.DisposeAsync();
-
+                await stream.DisposeAsync();
+                
                 if (e is not HttpRequestException httpRequestException)
                     throw;
 
@@ -89,5 +79,25 @@ public class ItemContentClient : IItemContentClient
         httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("fluffle-ingestion-worker");
 
         return httpClient;
+    }
+
+    private HttpRequestMessage CreateRequest(string url)
+    {
+        var uri = new Uri(url, UriKind.Absolute);
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        try
+        {
+            if (uri.Host.EndsWith(".metapix.net", StringComparison.OrdinalIgnoreCase))
+            {
+                request.Headers.Referrer = new Uri("https://inkbunny.net/");
+            }
+            
+            return request;
+        }
+        catch
+        {
+            request.Dispose();
+            throw;
+        }
     }
 }
